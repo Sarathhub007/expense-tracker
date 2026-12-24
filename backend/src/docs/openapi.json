@@ -1,0 +1,56 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "LedgerFlow — Smart Expense Tracker API",
+    "version": "1.0.0",
+    "description": "REST API for tracking expenses, monthly budgets, analytics, currency conversion, Razorpay subscriptions, Resend reports, Cloudinary uploads, Excel/PDF exports, and AI spending insights."
+  },
+  "servers": [{ "url": "http://localhost:5000/api" }],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" }
+    }
+  },
+  "paths": {
+    "/health": { "get": { "summary": "API health check", "responses": { "200": { "description": "OK" } } } },
+    "/auth/register": { "post": { "summary": "Register user with bcrypt password & welcome email", "responses": { "201": { "description": "Created" } } } },
+    "/auth/login": { "post": { "summary": "Login and issue JWT + refresh cookie", "responses": { "200": { "description": "OK" } } } },
+    "/auth/google": { "post": { "summary": "Google OAuth 2.0 ID token login", "responses": { "200": { "description": "OK" } } } },
+    "/auth/refresh": { "post": { "summary": "Rotate refresh token & issue new access token", "responses": { "200": { "description": "OK" } } } },
+    "/auth/logout": { "post": { "summary": "Invalidate refresh token", "responses": { "200": { "description": "OK" } } } },
+    "/users/me": {
+      "get": { "summary": "Get current profile", "security": [{ "bearerAuth": [] }], "responses": { "200": { "description": "OK" } } },
+      "patch": { "summary": "Update profile & email preferences", "security": [{ "bearerAuth": [] }], "responses": { "200": { "description": "OK" } } }
+    },
+    "/users/avatar": { "post": { "summary": "Upload avatar via Cloudinary", "security": [{ "bearerAuth": [] }], "responses": { "200": { "description": "OK" } } } },
+    "/categories": {
+      "get": { "summary": "List default + custom categories", "security": [{ "bearerAuth": [] }], "responses": { "200": { "description": "OK" } } },
+      "post": { "summary": "Create custom category", "security": [{ "bearerAuth": [] }], "responses": { "201": { "description": "Created" } } }
+    },
+    "/transactions": {
+      "get": { "summary": "List paginated transactions with search/filters", "security": [{ "bearerAuth": [] }], "responses": { "200": { "description": "OK" } } },
+      "post": { "summary": "Create transaction & check budget alerts", "security": [{ "bearerAuth": [] }], "responses": { "201": { "description": "Created" } } }
+    },
+    "/transactions/{id}": {
+      "get": { "summary": "Get single transaction", "security": [{ "bearerAuth": [] }], "responses": { "200": { "description": "OK" } } },
+      "put": { "summary": "Update transaction", "security": [{ "bearerAuth": [] }], "responses": { "200": { "description": "OK" } } },
+      "delete": { "summary": "Delete transaction", "security": [{ "bearerAuth": [] }], "responses": { "200": { "description": "OK" } } }
+    },
+    "/budgets": {
+      "get": { "summary": "Get monthly budgets with live spent progress", "security": [{ "bearerAuth": [] }], "responses": { "200": { "description": "OK" } } },
+      "post": { "summary": "Create or update monthly budget cap", "security": [{ "bearerAuth": [] }], "responses": { "201": { "description": "Saved" } } }
+    },
+    "/analytics/summary": { "get": { "summary": "KPIs, 6-month trend, category & payment breakdown", "security": [{ "bearerAuth": [] }], "responses": { "200": { "description": "OK" } } } },
+    "/currency/rates": { "get": { "summary": "Live/cached ExchangeRate API currency rates", "responses": { "200": { "description": "OK" } } } },
+    "/recurring": {
+      "get": { "summary": "List recurring rules", "security": [{ "bearerAuth": [] }], "responses": { "200": { "description": "OK" } } },
+      "post": { "summary": "Create recurring rule", "security": [{ "bearerAuth": [] }], "responses": { "201": { "description": "Created" } } }
+    },
+    "/exports/excel": { "get": { "summary": "Export transactions to .xlsx", "security": [{ "bearerAuth": [] }], "responses": { "200": { "description": "Excel stream" } } } },
+    "/exports/pdf": { "get": { "summary": "Export financial report to .pdf", "security": [{ "bearerAuth": [] }], "responses": { "200": { "description": "PDF stream" } } } },
+    "/insights": { "get": { "summary": "AI spending insights (PRO plan)", "security": [{ "bearerAuth": [] }], "responses": { "200": { "description": "OK" } } } },
+    "/subscriptions/create-order": { "post": { "summary": "Create Razorpay order (with sandbox fallback)", "security": [{ "bearerAuth": [] }], "responses": { "201": { "description": "Created" } } } },
+    "/subscriptions/verify": { "post": { "summary": "Verify Razorpay HMAC signature & upgrade to PRO", "security": [{ "bearerAuth": [] }], "responses": { "200": { "description": "OK" } } } },
+    "/admin/stats": { "get": { "summary": "Platform metrics & users (ADMIN only)", "security": [{ "bearerAuth": [] }], "responses": { "200": { "description": "OK" } } } }
+  }
+}

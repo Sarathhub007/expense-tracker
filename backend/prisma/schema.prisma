@@ -1,0 +1,199 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum Plan {
+  FREE
+  PRO
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+}
+
+enum RecurringFrequency {
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  CANCELLED
+  PAST_DUE
+}
+
+enum PaymentStatus {
+  CREATED
+  SUCCESS
+  FAILED
+}
+
+enum ReportSchedule {
+  MONTHLY
+  WEEKLY
+  NONE
+}
+
+model User {
+  id                String          @id @default(cuid())
+  name              String          @db.VarChar(120)
+  email             String          @unique @db.VarChar(191)
+  passwordHash      String?         @db.VarChar(255)
+  googleId          String?         @unique @db.VarChar(191)
+  role              Role            @default(USER)
+  plan              Plan            @default(FREE)
+  avatarUrl         String?         @db.Text
+  preferredCurrency String          @default("USD") @db.VarChar(10)
+  reportSchedule    ReportSchedule  @default(MONTHLY)
+  emailAlerts       Boolean         @default(true)
+  isActive          Boolean         @default(true)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  categories        Category[]
+  transactions      Transaction[]
+  budgets           Budget[]
+  recurringRules    RecurringRule[]
+  subscription      Subscription?
+  paymentLogs       PaymentLog[]
+  refreshTokens     RefreshToken[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  token     String   @unique @db.VarChar(512)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+model Category {
+  id        String          @id @default(cuid())
+  userId    String?
+  user      User?           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String          @db.VarChar(80)
+  type      TransactionType @default(EXPENSE)
+  colorHex  String          @default("#0d9488") @db.VarChar(20)
+  icon      String          @default("tag") @db.VarChar(40)
+  isDefault Boolean         @default(false)
+  createdAt DateTime        @default(now())
+
+  transactions   Transaction[]
+  budgets        Budget[]
+  recurringRules RecurringRule[]
+
+  @@index([userId])
+  @@map("categories")
+}
+
+model Transaction {
+  id            String          @id @default(cuid())
+  userId        String
+  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  categoryId    String
+  category      Category        @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  type          TransactionType
+  amount        Decimal         @db.Decimal(12, 2)
+  currency      String          @default("USD") @db.VarChar(10)
+  title         String          @db.VarChar(160)
+  paymentMethod String          @default("UPI") @db.VarChar(60)
+  notes         String?         @db.VarChar(500)
+  date          DateTime
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@index([userId, date])
+  @@index([userId, type])
+  @@index([categoryId])
+  @@map("transactions")
+}
+
+model Budget {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  categoryId   String
+  category     Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  limitAmount  Decimal  @db.Decimal(12, 2)
+  month        Int
+  year         Int
+  alertSent80  Boolean  @default(false)
+  alertSent100 Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([userId, categoryId, month, year])
+  @@index([userId, year, month])
+  @@map("budgets")
+}
+
+model RecurringRule {
+  id             String             @id @default(cuid())
+  userId         String
+  user           User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  categoryId     String
+  category       Category           @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  title          String             @db.VarChar(160)
+  type           TransactionType    @default(EXPENSE)
+  amount         Decimal            @db.Decimal(12, 2)
+  frequency      RecurringFrequency @default(MONTHLY)
+  nextDueDate    DateTime
+  reminderDays   Int                @default(3)
+  active         Boolean            @default(true)
+  lastRemindedAt DateTime?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  @@index([userId, active])
+  @@index([nextDueDate])
+  @@map("recurring_rules")
+}
+
+model Subscription {
+  id               String             @id @default(cuid())
+  userId           String             @unique
+  user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  razorpaySubId    String?            @unique @db.VarChar(191)
+  plan             Plan               @default(PRO)
+  status           SubscriptionStatus @default(ACTIVE)
+  currentPeriodEnd DateTime
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  @@map("subscriptions")
+}
+
+model PaymentLog {
+  id                String        @id @default(cuid())
+  userId            String
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  razorpayOrderId   String        @unique @db.VarChar(191)
+  razorpayPaymentId String?       @db.VarChar(191)
+  amount            Decimal       @db.Decimal(12, 2)
+  currency          String        @default("INR") @db.VarChar(10)
+  status            PaymentStatus @default(CREATED)
+  isSandbox         Boolean       @default(false)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  @@index([userId])
+  @@map("payment_logs")
+}
